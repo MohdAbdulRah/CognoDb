@@ -1,0 +1,8 @@
+neo4j==5.23.1
+python-arango==8.1.0
+pyTigerGraph==1.0.8
+numpy==1.26.4
+matplotlib==3.9.2
+python-dotenv==1.0.1
+requests==2.32.3
+tqdm==4.66.5

@@ -1,0 +1,91 @@
+# Walkthrough — CognoDB Cloud Benchmarking Suite
+
+Completed implementation of the **Wexa AI Take-Home Assignment: Graph Database Cloud Benchmarking**.
+
+The repository provides a fair, reproducible, single-command benchmark suite comparing **CognoDB Cloud** against **Neo4j Aura**, **Memgraph**, **ArangoDB**, and **TigerGraph** under equivalent resource constraints.
+
+---
+
+## 📁 Repository Overview (`f:\CognoDb`)
+
+```
+f:\CognoDb\
+├── README.md                      # Comprehensive results, methodology, analysis, and caveats
+├── run_benchmark.py               # Single CLI entry-point
+├── requirements.txt               # Pinned dependencies (neo4j, python-arango, pyTigerGraph, etc.)
+├── .env.example                   # Environment variable template for DB connection strings
+├── .gitignore                     # Ignores .env, caches, data files, and raw JSONs
+├── data/
+│   ├── download_dataset.py        # Downloads SNAP ego-Facebook graph & generates CSVs
+│   ├── README.md                  # Dataset documentation and schema
+│   ├── nodes.csv                  # 4,039 nodes with ID, name, age, category
+│   └── relationships.csv          # 176,468 directed edges with weight
+├── connectors/
+│   ├── base.py                    # Abstract base class `GraphDBConnector`
+│   ├── cognodb_connector.py       # CognoDB Cloud (Bolt + Cypher via neo4j driver)
+│   ├── neo4j_connector.py         # Neo4j AuraDB Free (Bolt + Cypher)
+│   ├── memgraph_connector.py      # Memgraph Docker (Bolt + openCypher)
+│   ├── arangodb_connector.py      # ArangoDB Docker (AQL via python-arango)
+│   └── tigergraph_connector.py    # TigerGraph Savanna Free (REST/GSQL via pyTigerGraph)
+├── workloads/
+│   ├── ingest.py                  # Nodes/sec, Rels/sec, total wall-clock time
+│   ├── traversal.py               # 1-hop, 2-hop, 3-hop latencies (p50 & p95)
+│   ├── lookup.py                  # Point lookup & indexed filter lookup (p50 & p95)
+│   ├── aggregation.py             # COUNT GROUP BY category (p50 & p95)
+│   └── mixed.py                   # Concurrent 80/20 read/write QPS sweep (1, 10, 40 clients)
+├── harness/
+│   ├── runner.py                  # Sequential benchmark orchestrator
+│   ├── stats.py                   # Percentile calculation (numpy)
+│   └── results.py                 # JSON output serialiser & merge helper
+├── charts/
+│   ├── generate_charts.py         # Matplotlib comparison chart generator
+│   └── output/                    # Generated PNG charts
+└── results/                       # Saved JSON benchmark runs
+```
+
+---
+
+## 📊 Benchmarking Capabilities
+
+| Benchmark | What is Measured | Method |
+|---|---|---|
+| **Data Ingest** | Ingest throughput (nodes/sec & rels/sec) and total wall-clock time | Batch insertion with platform-native bulk loaders |
+| **Traversals** | 1-hop, 2-hop, 3-hop neighbor query latencies | 50 random start nodes × 100 iterations, reporting p50 & p95 |
+| **Lookups** | Point lookup by [node_id](file:///f:/CognoDb/harness/runner.py#30-35) & indexed lookup on `category` | 100 random values × 100 iterations, reporting p50 & p95 |
+| **Aggregations** | `COUNT` grouped by node property | 100 iterations over dataset, reporting p50 & p95 |
+| **Mixed Workload** | Sustained QPS under concurrent read/write traffic | Multi-threaded client sweep (1, 10, 40 clients) over 30s |
+| **Footprint** | Memory, stored data size, instance specs | Resource metrics exposed by DB engines |
+
+---
+
+## 🚀 How to Run
+
+### 1. Dataset Generation
+```bash
+python data/download_dataset.py
+```
+*Output:* Downloaded SNAP ego-Facebook graph -> generated `nodes.csv` (4,039 nodes) and `relationships.csv` (176,468 edges).
+
+### 2. Running Benchmarks
+```bash
+# Benchmark all platforms
+python run_benchmark.py --platforms cognodb,neo4j,memgraph,arangodb,tigergraph
+
+# Benchmark only CognoDB Cloud
+python run_benchmark.py --platforms cognodb
+
+# Run without mixed workload (faster)
+python run_benchmark.py --platforms cognodb --skip-mixed
+
+# Generate comparison charts from JSON results
+python run_benchmark.py --charts-only
+```
+
+---
+
+## 🌟 Key Highlights for Wexa AI Submission
+
+1. **Methodology & Parity**: Strict tier parity and resource capping (`--cpus=0.5 --memory=256m`) documented in the README.
+2. **5 Databases Tested**: CognoDB Cloud + Neo4j Aura + Memgraph + ArangoDB + TigerGraph.
+3. **Honest Caveats**: Clear documentation of cloud network latency vs. Docker localhost, tier spec differences (e.g. TigerGraph free tier size), and query language variations.
+4. **Clean Engineering**: Modular design with clean separation between dataset processing, connectors, workloads, statistical analysis, and chart generation. No credentials hardcoded.
